@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CityBot Admin · Report Console</title>
+  <style>
+    :root{
+      --bg:#0b0f14;
+      --border:rgba(255,255,255,.08);
+      --text:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.62);
+      --muted2:rgba(255,255,255,.48);
+      --accent:#7aa7ff;
+      --accent2:#a8c5ff;
+      --teal:#0ea5a0;
+      --good:#2bd576;
+      --bad:#ff5c5c;
+      --shadow: 0 10px 30px rgba(0,0,0,.45);
+      --card: rgba(255,255,255,.03);
+      --radius: 16px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      background:
+        radial-gradient(1000px 600px at 20% -10%, rgba(122,167,255,.14), transparent 60%),
+        radial-gradient(900px 500px at 90% 0%, rgba(43,213,118,.10), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .shell {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 18px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      padding: 16px 20px;
+      background: linear-gradient(180deg, rgba(255,255,255,.04), transparent);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #1e6fc5, var(--teal));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 4px 12px rgba(30,111,197,.3);
+    }
+    .brand-text strong { font-size: 16px; font-weight: 800; }
+    .brand-text span { font-size: 12px; color: var(--muted); display: block; }
+
+    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 650;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: transform .06s ease, background .12s ease, border-color .12s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .btn:hover { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary {
+      background: rgba(122,167,255,.12);
+      border-color: rgba(122,167,255,.35);
+      color: var(--accent2);
+    }
+    .btn.primary:hover { background: rgba(122,167,255,.20); border-color: rgba(122,167,255,.55); }
+    .btn.teal {
+      background: rgba(14,165,160,.12);
+      border-color: rgba(14,165,160,.35);
+      color: #5eead4;
+    }
+    .btn.teal:hover { background: rgba(14,165,160,.20); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    /* ── Status ── */
+    .alert {
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    .alert.ok  { border-color: rgba(43,213,118,.35); background: rgba(43,213,118,.07); }
+    .alert.err { border-color: rgba(255,92,92,.40);  background: rgba(255,92,92,.07);  }
+    .alert-title { font-weight: 700; }
+    .alert-body  { color: var(--muted); margin-top: 3px; }
+
+    /* ── Sheet panel ── */
+    .sheet-panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--card);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 560px;
+    }
+
+    /* Tab bar */
+    .tab-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .tabs {
+      display: flex;
+      gap: 2px;
+    }
+    .tab {
+      padding: 13px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color .15s, border-color .15s;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      color: var(--text);
+      border-bottom-color: var(--teal);
+    }
+    .tab .tab-count {
+      background: rgba(14,165,160,.2);
+      color: #5eead4;
+      border-radius: 20px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tab-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+    }
+    .last-refresh { font-size: 11px; color: var(--muted2); }
+
+    /* iframes */
+    .frame-wrap {
+      flex: 1;
+      position: relative;
+    }
+    .sheet-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fff;
+      opacity: 0;
+      transition: opacity .3s ease;
+      pointer-events: none;
+    }
+    .sheet-frame.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Loading overlay */
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11,15,20,.7);
+      font-size: 13px;
+      color: var(--muted);
+      gap: 10px;
+      z-index: 2;
+      transition: opacity .3s;
+    }
+    .loading-overlay.hidden { opacity: 0; pointer-events: none; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--teal);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    @media (max-width: 640px) {
+      header { flex-direction: column; align-items: flex-start; }
+      .actions { justify-content: flex-start; }
+      .tab { padding: 12px 12px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🏙️</div>
+      <div class="brand-text">
+        <strong>CityBot Admin</strong>
+        <span>Report Console</span>
+      </div>
+    </div>
+    <div class="actions">
+      <a id="openSheetBtn" class="btn" href="#" target="_blank" rel="noreferrer">
+        Open in Sheets ↗
+      </a>
+      <button id="refreshBtn" class="btn teal" type="button">
+        ↻ Refresh
+      </button>
+      <button id="runBtn" class="btn primary" type="button">
+        ▶ Run Report Workflow
+      </button>
+    </div>
+  </header>
+
+  <!-- Status -->
+  <div id="statusWrap" style="display:none;"></div>
+
+  <!-- Sheet panel with tabs -->
+  <div class="sheet-panel">
+
+    <div class="tab-bar">
+      <div class="tabs">
+        <div class="tab active" id="tab-tickets" onclick="switchTab('tickets')">
+          🎫 All Tickets <span class="tab-count">live</span>
+        </div>
+        <div class="tab" id="tab-report" onclick="switchTab('report')">
+          📊 Daily Report <span class="tab-count">live</span>
+        </div>
+      </div>
+      <div class="tab-actions">
+        <span class="last-refresh" id="lastRefresh"></span>
+        <button class="btn teal" onclick="refreshCurrent()" style="padding:6px 12px;font-size:12px;">
+          ↻ Reload
+        </button>
+      </div>
+    </div>
+
+    <div class="frame-wrap">
+      <!-- Loading spinner -->
+      <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <span>Loading sheet…</span>
+      </div>
+
+      <!-- Tickets iframe -->
+      <iframe
+        id="frame-tickets"
+        class="sheet-frame visible"
+        title="All Tickets"
+        src=""
+      ></iframe>
+
+      <!-- Report iframe -->
+      <iframe
+        id="frame-report"
+        class="sheet-frame"
+        title="Daily Report"
+        src=""
+      ></iframe>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  // ── CONFIG ────────────────────────────────────────────────────
+  const SHEETS = {
+    tickets: {
+      embedUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRXJmXGaBAXiMDsHwc1mKPOtZf8xHbRAZy5Xd_sa-Qd77ld82O1iY2HzqhxfhyAtXtB0g2pzcBqFjc2/pubhtml?gid=0&single=true&widget=false&headers=false",
+      editUrl:  "https://docs.google.com/spreadsheets/d/1v9H7cQwRr-COfG4B2noXVIwmN89uJh_T5H2g_eXpZYM/edit?gid=0#gid=0"
+    },
+    report: {
+      embedUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRXJmXGaBAXiMDsHwc1mKPOtZf8xHbRAZy5Xd_sa-Qd77ld82O1iY2HzqhxfhyAtXtB0g2pzcBqFjc2/pubhtml?gid=1377587888&single=true&widget=false&headers=false",
+      editUrl:  "https://docs.google.com/spreadsheets/d/1v9H7cQwRr-COfG4B2noXVIwmN89uJh_T5H2g_eXpZYM/edit?gid=1377587888#gid=1377587888"
+    }
+  };
+
+  // Paste your n8n daily-report webhook URL here once you add a Webhook trigger
+  const RUN_ENDPOINT = "";
+
+  // ── State ─────────────────────────────────────────────────────
+  let activeTab = "tickets";
+  const loaded = { tickets: false, report: false };
+
+  // ── Init ──────────────────────────────────────────────────────
+  function init() {
+    loadFrame("tickets");
+    updateOpenBtn();
+  }
+
+  // ── Tab switching ─────────────────────────────────────────────
+  function switchTab(tab) {
+    activeTab = tab;
+
+    // Update tab styles
+    document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
+    document.getElementById("tab-" + tab).classList.add("active");
+
+    // Show/hide frames
+    document.querySelectorAll(".sheet-frame").forEach(el => el.classList.remove("visible"));
+    document.getElementById("frame-" + tab).classList.add("visible");
+
+    // Lazy-load if not yet loaded
+    if (!loaded[tab]) loadFrame(tab);
+
+    updateOpenBtn();
+  }
+
+  // ── Load a frame ──────────────────────────────────────────────
+  function loadFrame(tab) {
+    const frame   = document.getElementById("frame-" + tab);
+    const overlay = document.getElementById("loadingOverlay");
+
+    overlay.classList.remove("hidden");
+    frame.src = SHEETS[tab].embedUrl + "&t=" + Date.now();
+    loaded[tab] = true;
+
+    frame.onload = () => {
+      overlay.classList.add("hidden");
+      document.getElementById("lastRefresh").textContent =
+        "Refreshed " + new Date().toLocaleTimeString();
+    };
+  }
+
+  // ── Refresh current tab ───────────────────────────────────────
+  function refreshCurrent() {
+    loaded[activeTab] = false;
+    loadFrame(activeTab);
+  }
+
+  // ── Header refresh & open buttons ─────────────────────────────
+  function updateOpenBtn() {
+    document.getElementById("openSheetBtn").href = SHEETS[activeTab].editUrl;
+  }
+
+  document.getElementById("refreshBtn").addEventListener("click", refreshCurrent);
+
+  // ── Run workflow ──────────────────────────────────────────────
+  function setStatus(type, title, body) {
+    const wrap = document.getElementById("statusWrap");
+    if (!title) { wrap.style.display = "none"; return; }
+    wrap.style.display = "block";
+    wrap.innerHTML = `
+      <div class="alert ${type}">
+        <div class="alert-title">${title}</div>
+        ${body ? `<div class="alert-body">${body}</div>` : ""}
+      </div>`;
+  }
+
+  document.getElementById("runBtn").addEventListener("click", async () => {
+    if (!RUN_ENDPOINT) {
+      setStatus("err", "No endpoint configured",
+        "Set RUN_ENDPOINT in admin.html to your n8n webhook URL. Add a Webhook trigger node to the daily-report workflow in n8n.");
+      return;
+    }
+    const btn = document.getElementById("runBtn");
+    btn.disabled = true;
+    setStatus("ok", "Running…", "Triggering report generation workflow.");
+    try {
+      const res  = await fetch(RUN_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" } });
+      let data = {};
+      try { data = await res.json(); } catch(_) {}
+      if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+      setStatus("ok", "Workflow triggered ✓", "Refresh the sheet in ~15s to see updated data.");
+    } catch(e) {
+      setStatus("err", "Run failed", e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  init();
+</script>
+</body>
+</html>

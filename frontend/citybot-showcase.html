@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CityBot — AI-Powered City Issue Reporting</title>
+  <style>
+    /* ── Reset & Tokens ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy:       #0d1b2e;
+      --navy-mid:   #132337;
+      --navy-light: #1a3050;
+      --blue:       #1e6fc5;
+      --blue-bright:#2e8cf0;
+      --teal:       #0ea5a0;
+      --teal-dim:   rgba(14,165,160,.15);
+      --amber:      #f59e0b;
+      --red:        #ef4444;
+      --red-dim:    rgba(239,68,68,.15);
+      --white:      #f0f4f8;
+      --muted:      #7a96b4;
+      --border:     rgba(255,255,255,.08);
+      --card-bg:    rgba(19,35,55,.70);
+      --radius-lg:  20px;
+      --radius-md:  14px;
+      --radius-sm:  10px;
+      --shadow:     0 8px 32px rgba(0,0,0,.4);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--navy);
+      color: var(--white);
+      overflow: hidden;
+    }
+
+    /* ── Background ─────────────────────────────────────────────── */
+    body::before {
+      content: "";
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 900px 600px at 10% 0%,   rgba(30,111,197,.18) 0%, transparent 70%),
+        radial-gradient(ellipse 600px 500px at 90% 100%, rgba(14,165,160,.12) 0%, transparent 70%),
+        radial-gradient(ellipse 400px 400px at 80% 10%,  rgba(245,158,11,.06) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── Layout ─────────────────────────────────────────────────── */
+    #app {
+      position: relative; z-index: 1;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      height: 100vh;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 20px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(12px);
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .logo-icon {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--blue) 0%, var(--teal) 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 14px rgba(30,111,197,.35);
+    }
+    .logo-text { display: flex; flex-direction: column; line-height: 1.2; }
+    .logo-text strong { font-size: 18px; font-weight: 800; letter-spacing: .4px; }
+    .logo-text span { font-size: 12px; color: var(--muted); }
+
+    .badge-ai {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 10px;
+      border-radius: 20px;
+      background: rgba(14,165,160,.15);
+      border: 1px solid rgba(14,165,160,.25);
+      font-size: 11px; font-weight: 600; color: var(--teal);
+      letter-spacing: .3px;
+    }
+    .badge-ai::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--teal); animation: pulse 2s ease-in-out infinite; }
+
+    .header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .conn-status {
+      display: flex; align-items: center; gap: 7px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,.2);
+      font-size: 12px; color: var(--muted);
+      cursor: pointer;
+      transition: border-color .2s;
+    }
+    .conn-status:hover { border-color: rgba(255,255,255,.2); }
+    .conn-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+    .conn-dot.disconnected { background: var(--red); box-shadow: 0 0 6px var(--red); animation: none; }
+    .conn-dot.connecting { background: var(--amber); box-shadow: 0 0 6px var(--amber); animation: pulse 1s ease-in-out infinite; }
+
+    /* ── Main content grid ──────────────────────────────────────── */
+    .content {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    /* ── Sidebar ─────────────────────────────────────────────────── */
+    aside {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    aside::-webkit-scrollbar { width: 4px; }
+    aside::-webkit-scrollbar-track { background: transparent; }
+    aside::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      backdrop-filter: blur(10px);
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    /* Quick prompts */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .quick-btn {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 5px;
+      padding: 10px 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,.15);
+      cursor: pointer;
+      transition: background .15s, border-color .15s, transform .1s;
+      text-align: center;
+    }
+    .quick-btn:hover { background: rgba(30,111,197,.15); border-color: rgba(30,111,197,.3); transform: translateY(-1px); }
+    .quick-btn:active { transform: translateY(0); }
+    .quick-btn .icon { font-size: 20px; }
+    .quick-btn .label { font-size: 11px; color: var(--muted); line-height: 1.2; }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .stat-box {
+      background: rgba(0,0,0,.2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-box .num { font-size: 24px; font-weight: 800; color: var(--blue-bright); }
+    .stat-box .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* How it works */
+    .how-step {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .how-step:last-child { border-bottom: none; padding-bottom: 0; }
+    .step-num {
+      width: 22px; height: 22px; flex-shrink: 0;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), var(--teal));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800;
+    }
+    .step-text { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .step-text strong { color: var(--white); }
+
+    /* ── Chat panel ─────────────────────────────────────────────── */
+    .chat-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(10px);
+      overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .chat-header-left { display: flex; flex-direction: column; gap: 2px; }
+    .chat-header-left strong { font-size: 14px; font-weight: 700; }
+    .chat-header-left span { font-size: 12px; color: var(--muted); }
+
+    /* Messages */
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+    #messages::-webkit-scrollbar { width: 4px; }
+    #messages::-webkit-scrollbar-track { background: transparent; }
+    #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .msg-row { display: flex; gap: 10px; align-items: flex-end; }
+    .msg-row.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 32px; height: 32px; flex-shrink: 0;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+    }
+    .avatar.bot { background: linear-gradient(135deg, var(--blue), var(--teal)); }
+    .avatar.user { background: linear-gradient(135deg, #7c3aed, #1e6fc5); font-size: 12px; font-weight: 700; }
+
+    .bubble-wrap { display: flex; flex-direction: column; gap: 4px; max-width: 74%; }
+    .msg-row.user .bubble-wrap { align-items: flex-end; }
+
+    .bubble {
+      padding: 11px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      border: 1px solid var(--border);
+      background: rgba(13,27,46,.75);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg-row.user .bubble {
+      background: linear-gradient(160deg, rgba(30,111,197,.3), rgba(124,58,237,.2));
+      border-color: rgba(124,58,237,.25);
+    }
+    .bubble.emergency {
+      background: var(--red-dim);
+      border-color: rgba(239,68,68,.35);
+    }
+    .bubble.ticket {
+      background: rgba(14,165,160,.12);
+      border-color: rgba(14,165,160,.25);
+    }
+
+    .meta { font-size: 11px; color: var(--muted); }
+
+    /* Issue tag */
+    .issue-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 11px; font-weight: 600;
+      letter-spacing: .2px;
+      border: 1px solid transparent;
+      margin-bottom: 5px;
+    }
+    .tag-pothole   { background: rgba(245,158,11,.15); border-color: rgba(245,158,11,.3); color: #fbbf24; }
+    .tag-streetlight { background: rgba(234,179,8,.15); border-color: rgba(234,179,8,.3); color: #fde047; }
+    .tag-trash     { background: rgba(34,197,94,.15); border-color: rgba(34,197,94,.3); color: #4ade80; }
+    .tag-sidewalk  { background: rgba(249,115,22,.15); border-color: rgba(249,115,22,.3); color: #fb923c; }
+    .tag-rats      { background: rgba(168,85,247,.15); border-color: rgba(168,85,247,.3); color: #c084fc; }
+    .tag-graffiti  { background: rgba(236,72,153,.15); border-color: rgba(236,72,153,.3); color: #f472b6; }
+    .tag-other     { background: rgba(100,116,139,.15); border-color: rgba(100,116,139,.3); color: #94a3b8; }
+    .tag-emergency { background: var(--red-dim); border-color: rgba(239,68,68,.35); color: #f87171; }
+
+    /* Typing indicator */
+    .typing { display: flex; gap: 4px; align-items: center; padding: 14px; }
+    .typing span {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--muted);
+      animation: bounce 1.2s ease-in-out infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: .2s; }
+    .typing span:nth-child(3) { animation-delay: .4s; }
+
+    /* Composer */
+    .composer {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+
+    textarea {
+      flex: 1;
+      min-height: 48px;
+      max-height: 140px;
+      resize: none;
+      background: rgba(0,0,0,.2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--white);
+      font-size: 14px;
+      line-height: 1.4;
+      padding: 13px 14px;
+      outline: none;
+      font-family: inherit;
+      transition: border-color .2s;
+    }
+    textarea:focus { border-color: rgba(30,111,197,.5); }
+    textarea::placeholder { color: var(--muted); }
+
+    .send-btn {
+      width: 48px; height: 48px; flex-shrink: 0;
+      border-radius: 14px;
+      border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--blue), var(--teal));
+      color: white;
+      font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(30,111,197,.4);
+      transition: transform .1s, filter .15s;
+    }
+    .send-btn:hover { filter: brightness(1.1); }
+    .send-btn:active { transform: scale(.96); }
+    .send-btn:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+
+    /* ── Settings Modal ──────────────────────────────────────────── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(0,0,0,.6);
+      backdrop-filter: blur(4px);
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--navy-mid);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      width: min(480px, 94vw);
+      box-shadow: var(--shadow);
+    }
+    .modal h2 { font-size: 16px; margin-bottom: 6px; }
+    .modal p { font-size: 13px; color: var(--muted); margin-bottom: 18px; line-height: 1.5; }
+    .modal label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; font-weight: 600; }
+    .modal input {
+      width: 100%;
+      background: rgba(0,0,0,.3);
+      border: 1px solid var(--border);
+      color: var(--white);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+      margin-bottom: 16px;
+      font-family: monospace;
+      transition: border-color .2s;
+    }
+    .modal input:focus { border-color: rgba(30,111,197,.5); }
+    .modal-footer { display: flex; gap: 10px; justify-content: flex-end; }
+    .btn-ghost {
+      padding: 9px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: transparent; color: var(--muted); font-size: 13px; cursor: pointer;
+      transition: border-color .2s, color .2s;
+    }
+    .btn-ghost:hover { border-color: rgba(255,255,255,.2); color: var(--white); }
+    .btn-primary {
+      padding: 9px 18px; border-radius: var(--radius-sm); border: none;
+      background: linear-gradient(135deg, var(--blue), var(--teal));
+      color: white; font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: filter .15s;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+
+    /* ── Animations ─────────────────────────────────────────────── */
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+    @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    .msg-row { animation: fadeIn .25s ease; }
+
+    /* ── Responsive ─────────────────────────────────────────────── */
+    @media (max-width: 860px) {
+      .content { grid-template-columns: 1fr; }
+      aside { display: none; }
+      #app { padding: 10px; gap: 10px; }
+    }
+    @media (max-width: 540px) {
+      .header-right { display: none; }
+      .logo-text span { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ── Header ── -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🏙️</div>
+      <div class="logo-text">
+        <strong>CityBot</strong>
+        <span>AI-Powered Issue Reporting</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="conn-status" id="connStatus" onclick="openSettings()" title="Click to configure">
+        <div class="conn-dot disconnected" id="connDot"></div>
+        <span id="connLabel">Not connected — click to configure</span>
+      </div>
+      <div class="conn-status" onclick="openSettings()" title="Settings" style="padding: 7px 10px;">
+        ⚙️
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main ── -->
+  <div class="content">
+
+    <!-- Sidebar -->
+    <aside>
+
+      <div class="card">
+        <div class="card-title">Quick Reports</div>
+        <div class="quick-grid">
+          <div class="quick-btn" onclick="insertQuick('Pothole on the road')">
+            <span class="icon">🕳️</span>
+            <span class="label">Pothole</span>
+          </div>
+          <div class="quick-btn" onclick="insertQuick('Streetlight is out')">
+            <span class="icon">💡</span>
+            <span class="label">Streetlight Out</span>
+          </div>
+          <div class="quick-btn" onclick="insertQuick('Overflowing trash or garbage')">
+            <span class="icon">🗑️</span>
+            <span class="label">Trash / Garbage</span>
+          </div>
+          <div class="quick-btn" onclick="insertQuick('Graffiti on a building or wall')">
+            <span class="icon">🎨</span>
+            <span class="label">Graffiti</span>
+          </div>
+          <div class="quick-btn" onclick="insertQuick('Broken or damaged sidewalk')">
+            <span class="icon">🧱</span>
+            <span class="label">Sidewalk</span>
+          </div>
+          <div class="quick-btn" onclick="insertQuick('Rat or rodent sighting')">
+            <span class="icon">🐀</span>
+            <span class="label">Rats / Rodents</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Session Stats</div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="num" id="statReports">0</div>
+            <div class="lbl">Reports sent</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="statTickets">0</div>
+            <div class="lbl">Tickets logged</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">How It Works</div>
+        <div class="how-step">
+          <div class="step-num">1</div>
+          <div class="step-text">Describe the issue and <strong>where it is</strong> in plain language.</div>
+        </div>
+        <div class="how-step">
+          <div class="step-num">2</div>
+          <div class="step-text">An <strong>AI agent</strong> classifies and extracts the key details.</div>
+        </div>
+        <div class="how-step">
+          <div class="step-num">3</div>
+          <div class="step-text">A structured ticket is <strong>logged to Google Sheets</strong> automatically.</div>
+        </div>
+        <div class="how-step">
+          <div class="step-num">4</div>
+          <div class="step-text">Emergency reports are <strong>flagged immediately</strong> for urgent response.</div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Chat -->
+    <div class="chat-panel">
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <strong>Report an Issue</strong>
+          <span>Describe what you see and where — CityBot will handle the rest.</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <div class="conn-status" onclick="clearChat()" title="Clear chat" style="padding:6px 10px;font-size:12px;">
+            🗑 Clear
+          </div>
+        </div>
+      </div>
+
+      <div id="messages"></div>
+
+      <div class="composer">
+        <textarea
+          id="input"
+          placeholder='e.g. "Pothole on 5th Ave near the coffee shop — it\'s huge"'
+          rows="1"
+        ></textarea>
+        <button class="send-btn" id="sendBtn" onclick="send()" title="Send (Enter)">➤</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Settings Modal ── -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2>⚙️ Connect to n8n</h2>
+    <p>Paste your n8n webhook or chat trigger URL below. Start your workflow in n8n first, then copy the URL from the trigger node.</p>
+
+    <label>n8n Webhook URL</label>
+    <input
+      type="text"
+      id="urlInput"
+      placeholder="http://localhost:5678/webhook/citybot/chat"
+    />
+
+    <div style="background:rgba(14,165,160,.08);border:1px solid rgba(14,165,160,.2);border-radius:10px;padding:12px;margin-bottom:18px;">
+      <p style="margin:0;font-size:12px;color:#5eead4;line-height:1.6;">
+        💡 <strong style="color:#99f6e4;">Tip:</strong> In n8n, open your workflow → click the Webhook or Chat Trigger node → switch to <em>Production</em> tab → copy the URL. Make sure the workflow is <strong>Active</strong>.
+      </p>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeSettings()">Cancel</button>
+      <button class="btn-primary" onclick="saveSettings()">Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── State ─────────────────────────────────────────────────────
+  const STORAGE_KEY = "citybot_url_v2";
+  let webhookUrl = localStorage.getItem(STORAGE_KEY) || "";
+  let reportCount = 0;
+  let ticketCount = 0;
+  let currentSessionId = makeSessionId();
+
+  function makeSessionId() {
+    return Date.now().toString(16) + "-" + Math.random().toString(16).slice(2, 8);
+  }
+
+  // ── Init ──────────────────────────────────────────────────────
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("urlInput").value = webhookUrl;
+    updateConnStatus();
+    addBotMessage(
+      "👋 Hi! I'm CityBot. Describe a city issue — like a pothole, broken streetlight, or overflowing trash — and tell me where it is. I'll log it automatically.\n\nOr click a category on the left to get started.",
+      null
+    );
+    autoResizeTextarea();
+    if (!webhookUrl) openSettings();
+  });
+
+  // ── Textarea auto-resize ──────────────────────────────────────
+  function autoResizeTextarea() {
+    const ta = document.getElementById("input");
+    ta.addEventListener("input", () => {
+      ta.style.height = "auto";
+      ta.style.height = Math.min(ta.scrollHeight, 140) + "px";
+    });
+    ta.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+    });
+  }
+
+  // ── Connection status ─────────────────────────────────────────
+  function updateConnStatus() {
+    const dot   = document.getElementById("connDot");
+    const label = document.getElementById("connLabel");
+    if (webhookUrl) {
+      dot.className   = "conn-dot";
+      label.textContent = "Connected · " + new URL(webhookUrl).host;
+    } else {
+      dot.className   = "conn-dot disconnected";
+      label.textContent = "Not connected — click to configure";
+    }
+  }
+
+  // ── Settings modal ────────────────────────────────────────────
+  function openSettings() {
+    document.getElementById("urlInput").value = webhookUrl;
+    document.getElementById("modalOverlay").classList.add("open");
+  }
+  function closeSettings() {
+    document.getElementById("modalOverlay").classList.remove("open");
+  }
+  function saveSettings() {
+    const val = document.getElementById("urlInput").value.trim();
+    webhookUrl = val;
+    localStorage.setItem(STORAGE_KEY, val);
+    updateConnStatus();
+    closeSettings();
+  }
+  document.getElementById("modalOverlay").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeSettings();
+  });
+
+  // ── Quick prompts ─────────────────────────────────────────────
+  function insertQuick(text) {
+    const ta = document.getElementById("input");
+    ta.value = text;
+    ta.focus();
+    ta.style.height = "auto";
+    ta.style.height = Math.min(ta.scrollHeight, 140) + "px";
+  }
+
+  // ── Clear chat ────────────────────────────────────────────────
+  function clearChat() {
+    document.getElementById("messages").innerHTML = "";
+    reportCount = 0; ticketCount = 0;
+    currentSessionId = makeSessionId();
+    updateStats();
+    addBotMessage("Chat cleared. Ready for new reports!", null);
+  }
+
+  // ── Stats ─────────────────────────────────────────────────────
+  function updateStats() {
+    document.getElementById("statReports").textContent = reportCount;
+    document.getElementById("statTickets").textContent  = ticketCount;
+  }
+
+  // ── Detect issue category from text ──────────────────────────
+  function detectCategory(text) {
+    const t = text.toLowerCase();
+    if (/(pothole|hole in road|crater|sinkhole)/i.test(t)) return "POTHOLE";
+    if (/(street.?light|lamp post|light out|lights? out|dark street)/i.test(t)) return "STREETLIGHT";
+    if (/(trash|garbage|dump|litter|overflow)/i.test(t)) return "TRASH";
+    if (/(sidewalk|curb|trip|uneven|crack|broken pavement)/i.test(t)) return "SIDEWALK";
+    if (/(rat|rats|rodent)/i.test(t)) return "RATS";
+    if (/(graffiti|tagging|vandal)/i.test(t)) return "GRAFFITI";
+    if (/(gun|shooting|fire|explosion|gas leak|stabbing|assault|robbery)/i.test(t)) return "EMERGENCY";
+    return "OTHER";
+  }
+
+  function categoryTag(cat) {
+    const map = {
+      POTHOLE:     ["tag-pothole",     "🕳️ Pothole"],
+      STREETLIGHT: ["tag-streetlight", "💡 Streetlight"],
+      TRASH:       ["tag-trash",       "🗑️ Trash / Litter"],
+      SIDEWALK:    ["tag-sidewalk",    "🧱 Sidewalk"],
+      RATS:        ["tag-rats",        "🐀 Rodents"],
+      GRAFFITI:    ["tag-graffiti",    "🎨 Graffiti"],
+      EMERGENCY:   ["tag-emergency",   "🚨 Emergency"],
+      OTHER:       ["tag-other",       "📋 Other"],
+    };
+    const [cls, label] = map[cat] || map.OTHER;
+    return `<span class="issue-tag ${cls}">${label}</span>`;
+  }
+
+  // ── Message rendering ─────────────────────────────────────────
+  function addUserMessage(text) {
+    const msgs = document.getElementById("messages");
+    const cat  = detectCategory(text);
+    const row  = document.createElement("div");
+    row.className = "msg-row user";
+    row.innerHTML = `
+      <div class="avatar user">You</div>
+      <div class="bubble-wrap">
+        ${categoryTag(cat)}
+        <div class="bubble">${escHtml(text)}</div>
+        <div class="meta">${nowTime()}</div>
+      </div>
+    `;
+    msgs.appendChild(row);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function addBotMessage(text, bubbleClass) {
+    const msgs = document.getElementById("messages");
+    const row  = document.createElement("div");
+    row.className = "msg-row";
+    const bClass = bubbleClass ? `bubble ${bubbleClass}` : "bubble";
+    const isTicket = text && (text.includes("ticket") || text.includes("logged") || text.includes("Ticket"));
+    const isEmergency = text && (text.toLowerCase().includes("911") || text.toLowerCase().includes("emergency"));
+    const finalClass = isEmergency ? "bubble emergency" : (isTicket ? "bubble ticket" : bClass);
+    row.innerHTML = `
+      <div class="avatar bot">🏙️</div>
+      <div class="bubble-wrap">
+        <div class="${finalClass}">${escHtml(text)}</div>
+        <div class="meta">${nowTime()}</div>
+      </div>
+    `;
+    msgs.appendChild(row);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function addTypingIndicator() {
+    const msgs = document.getElementById("messages");
+    const row  = document.createElement("div");
+    row.className = "msg-row";
+    row.id = "typing-indicator";
+    row.innerHTML = `
+      <div class="avatar bot">🏙️</div>
+      <div class="bubble" style="padding:10px 14px;">
+        <div class="typing"><span></span><span></span><span></span></div>
+      </div>
+    `;
+    msgs.appendChild(row);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function removeTypingIndicator() {
+    const el = document.getElementById("typing-indicator");
+    if (el) el.remove();
+  }
+
+  // ── Send ──────────────────────────────────────────────────────
+  async function send() {
+    const ta   = document.getElementById("input");
+    const text = ta.value.trim();
+    if (!text) return;
+    if (!webhookUrl) { openSettings(); return; }
+
+    ta.value = "";
+    ta.style.height = "auto";
+
+    addUserMessage(text);
+    reportCount++;
+    updateStats();
+
+    document.getElementById("sendBtn").disabled = true;
+    addTypingIndicator();
+
+    try {
+      const body = { sessionId: currentSessionId, chatInput: text };
+
+      const res = await fetch(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      removeTypingIndicator();
+
+      const ct      = res.headers.get("content-type") || "";
+      const payload = ct.includes("application/json") ? await res.json().catch(() => null) : await res.text();
+
+      if (!res.ok) {
+        addBotMessage("⚠️ Server error (" + res.status + "): " + extractReply(payload));
+      } else {
+        const reply = extractReply(payload);
+        addBotMessage(reply);
+        if (reply.toLowerCase().includes("ticket") || reply.toLowerCase().includes("logged") || reply.toLowerCase().includes("reported")) {
+          ticketCount++;
+          updateStats();
+        }
+      }
+    } catch (err) {
+      removeTypingIndicator();
+      const isCors = String(err).includes("Failed to fetch") || String(err).includes("NetworkError");
+      addBotMessage(
+        isCors
+          ? "⚠️ CORS error — the browser blocked the request.\n\nFix: In your n8n Webhook node, set Allowed Origins to * (or your file's origin)."
+          : "⚠️ Network error: " + String(err)
+      );
+    } finally {
+      document.getElementById("sendBtn").disabled = false;
+      document.getElementById("input").focus();
+    }
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────
+  function extractReply(payload) {
+    if (payload == null)         return "No response received.";
+    if (typeof payload === "string") return payload;
+    if (payload.output)          return payload.output;
+    if (payload.reply_to_user)   return payload.reply_to_user;
+    if (payload.message)         return payload.message;
+    if (payload.text)            return payload.text;
+    if (Array.isArray(payload)) {
+      const f = payload[0] || {};
+      if (typeof f === "string")        return f;
+      if (f.output)                     return f.output;
+      if (f.json && f.json.output)      return f.json.output;
+      return JSON.stringify(f, null, 2);
+    }
+    return JSON.stringify(payload, null, 2);
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function nowTime() {
+    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+</script>
+</body>
+</html>

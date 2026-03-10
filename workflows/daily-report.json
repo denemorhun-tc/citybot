@@ -1,0 +1,275 @@
+{
+  "name": "daily report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "41a2ee15-3b44-4f7c-a156-71edfd597a76",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1v9H7cQwRr-COfG4B2noXVIwmN89uJh_T5H2g_eXpZYM/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "tickets",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "8bff48d7-4761-4099-bfb2-daacc0676510",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "eE6MpYfBOUmhWYgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst rows = items.map(i => i.json);\n\n// ---- category counts ----\nconst counts = {};\nfor (const r of rows) {\n  let c = r.category;\n  if (!c) c = \"OTHER\";\n  c = String(c).toUpperCase().trim();\n\n  if (counts[c] === undefined) counts[c] = 1;\n  else counts[c] = counts[c] + 1;\n}\n\nconst sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);\nconst top5 = sorted.slice(0, 5).map(([cat, n]) => `${cat}: ${n}`).join(\", \");\n\n// ---- severity counts (sev 1 and 2) ----\nlet sev1 = 0;\nlet sev2 = 0;\n\nfor (const r of rows) {\n  const s = parseInt(r.severity, 10);\n  if (s === 1) sev1 += 1;\n  if (s === 2) sev2 += 1;\n}\n\nlet severity_note = \"\";\nif (sev1 === 0 && sev2 === 0) {\n  severity_note = \"No severity 1 or 2 tickets today.\";\n} else if (sev1 === 0) {\n  severity_note = `No severity 1 tickets today; ${sev2} severity 2 ticket(s).`;\n} else if (sev2 === 0) {\n  severity_note = `${sev1} severity 1 ticket(s) today; no severity 2 tickets.`;\n} else {\n  severity_note = `${sev1} severity 1 ticket(s) and ${sev2} severity 2 ticket(s) today.`;\n}\n\nreturn [{\n  json: {\n    report_date: new Date().toISOString().slice(0, 10),\n    total_tickets: rows.length,\n    top_categories: top5,\n    sev1_count: sev1,\n    sev2_count: sev2,\n    severity_note\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "aed5ae45-6afd-4b0c-b9cc-ea0452756276",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a 3–4 sentence daily report using: {{ $json.report_date}}, {{ $json.total_tickets}} {{ $json.top_categories }} {{ $json.sev1_count }} {{ $json.sev2_count }} {{ $json.severity_note }} Do not ask for more data. Output only plain text to write to google sheet. ",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "dee9e364-84d2-456d-8c54-7ca31b192578",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        496,
+        208
+      ],
+      "id": "daf6b1d6-c3d4-4c78-a15f-0c734dd6e086",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "d35VWLSB01rNlD1g",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1v9H7cQwRr-COfG4B2noXVIwmN89uJh_T5H2g_eXpZYM/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "report",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "report_date": "={{ new Date().toISOString().slice(0,10) }}",
+            "total_tickets": "={{ $json.total_tickets }}",
+            "report_text": "={{ $json.severity_note }}",
+            "top_categories": "={{  $json.top_categories }}",
+            "daily_summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('daily_summary', `Based on the report_text and total_tickets, write an executive summary explaining what incidents are spiking.  Insert newline character after each sentence. `, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "report_date",
+              "displayName": "report_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "total_tickets",
+              "displayName": "total_tickets",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "top_categories",
+              "displayName": "top_categories",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "report_text",
+              "displayName": "report_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "daily_summary",
+              "displayName": "daily_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        960,
+        192
+      ],
+      "id": "eab3cb98-654a-4084-b08b-32067af3bd4b",
+      "name": "Append row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "eE6MpYfBOUmhWYgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Add a second agent that takes the output from the first agent, and either write to a db, send an email. "
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        32
+      ],
+      "id": "5ca40058-74e2-4817-82a3-424b6126c67b",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1729fefe-3dee-47f1-a835-8e05a5ba1731",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "810e3a1fdbed6070945fb81425725e3aab779a8b53bef7694112a5570375ad5e"
+  },
+  "id": "nB02jCViik0YnCPy",
+  "tags": []
+}

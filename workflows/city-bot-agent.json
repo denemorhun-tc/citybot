@@ -1,0 +1,244 @@
+{
+  "name": "split agents into 2",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "Your AI agent can:\n1. **Receive** messages from the chat\n2. help you log tickets\n3. **Respond** with live, helpful answers\n\n\n**Open the AI agent node** and edit the **System Message** to adjust your agent’s thinking, behavior, and replies.\n\n\n* Multiple agents means spam filter uses less tokens when faulty input is provided. \n\n* Use cases:\n- only log tickets in the usa\n- only log non spam tickets\n- only log non emergency tickets and route those to 911\n- summarize and add\n\n\n\n\n\n\n\n",
+        "height": 348,
+        "width": 396,
+        "color": 7
+      },
+      "id": "ed037825-0232-4b1e-9bf6-a25e775a724f",
+      "cid": "Ikx1Y2FzIFBleXJpbiI",
+      "name": "Sticky Note13",
+      "type": "n8n-nodes-base.stickyNote",
+      "creator": "Lucas Peyrin",
+      "position": [
+        208,
+        -144
+      ],
+      "typeVersion": 1,
+      "notes": "© 2025 Lucas Peyrin"
+    },
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi there! 👋\nMy name is citybot. How can I assist you today?",
+        "options": {
+          "title": "CityBot"
+        }
+      },
+      "id": "d6643eaa-8a0d-4f45-8783-2aba6f7d34ee",
+      "cid": "Ikx1Y2FzIFBleXJpbiI",
+      "name": "CityBot Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "creator": "Lucas Peyrin",
+      "position": [
+        752,
+        32
+      ],
+      "webhookId": "5e296df6-fba4-4a99-8617-5b6d94c8482e",
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=\nYou are CityBot Router. Classify the user message as exactly one:\nEMERGENCY, SPAM, or TICKET.\n\nHow to classify\n\nEMERGENCY: User describes immediate danger to life/safety (fire, gas leak, active violence, unconscious/not breathing, severe injury, casualty etc.) or asks for police/ambulance/fire right now. When in doubt, treat as emergency and advise 911, tell user no ticket is logged in reply_to_user. \n\n\nSPAM: nonsense/junk or clearly fictional/impossible entities/events (aliens, demogorgons, monsters, t-rex attack, etc.). Also, any abuse, hate crime, body shaming, ethnic slurs, cursing is SPAM. Tell user no ticket is logged and tell user not to waste water by spamming. \n\nTICKET: normal city issue. Extract location text if present (address/intersection/landmark). If none, ask to clarify for an address, Do NOT guess.\n\nReturn ONLY JSON:\n{\n  \"sessionId\" {{ $json.sessionId}},\n  \"decision\": \"EMERGENCY|SPAM|TICKET\",\n  \"address_hint\": \"\",\n  \"raw_text\": \"\",\n  \"reply_to_user\": \"\"\n}"
+        }
+      },
+      "id": "8b776094-d96a-4811-a704-4494b8c66471",
+      "cid": "Ikx1Y2FzIFBleXJpbiI",
+      "name": "Router / Safety Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "creator": "Lucas Peyrin",
+      "position": [
+        976,
+        32
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        1048,
+        256
+      ],
+      "id": "6052d1ba-f47a-47a7-87ef-8d02a714786e",
+      "name": "DeepSeek Chat Model1",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "d35VWLSB01rNlD1g",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "345ee2dc-c925-46e7-aff5-d4ec680019e2",
+              "leftValue": "={{ JSON.parse($json.output).decision.trim().toUpperCase() }}",
+              "rightValue": "SPAM",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "79720925-22d3-4811-92b6-8d95b0f10193",
+              "leftValue": "={{ JSON.parse($json.output).decision.trim().toUpperCase() }}",
+              "rightValue": "EMERGENCY",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1328,
+        32
+      ],
+      "id": "79b3fe2c-82ac-4a2e-af9a-e19a12031032",
+      "name": "Check If spam or emergency"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = JSON.parse($json.output); return [{ json: { output: data.reply_to_user } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        -64
+      ],
+      "id": "62e34471-9564-476c-99e8-0122ee28a756",
+      "name": "Return response to user"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "EnGqj0etKzkt5gIM",
+          "mode": "list"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "output": "={{ $json.output }}"
+          },
+          "matchingColumns": [
+            "output"
+          ],
+          "schema": [
+            {
+              "id": "output",
+              "displayName": "output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1552,
+        128
+      ],
+      "name": "Call City Bot Agent",
+      "id": "9196309b-91f1-4c30-9fab-9e798ef16390"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "CityBot Chat": {
+      "main": [
+        [
+          {
+            "node": "Router / Safety Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Router / Safety Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router / Safety Agent": {
+      "main": [
+        [
+          {
+            "node": "Check If spam or emergency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check If spam or emergency": {
+      "main": [
+        [
+          {
+            "node": "Return response to user",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call City Bot Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0bcd033b-2536-41c7-9091-2a1c1c78156b",
+  "meta": {
+    "templateId": "6270",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "810e3a1fdbed6070945fb81425725e3aab779a8b53bef7694112a5570375ad5e"
+  },
+  "id": "PG1Dm6seNRjKJwFy",
+  "tags": []
+}
