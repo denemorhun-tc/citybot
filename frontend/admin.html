@@ -72,6 +72,10 @@
     .brand-text span { font-size: 12px; color: var(--muted); display: block; }
 
     .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .lang-switcher { display: flex; gap: 4px; background: rgba(0,0,0,.2); border: 1px solid var(--border); border-radius: 10px; padding: 4px; }
+    .lang-btn { border: none; background: transparent; cursor: pointer; font-size: 18px; padding: 3px 6px; border-radius: 7px; opacity: .4; transition: opacity .15s, background .15s; line-height: 1; }
+    .lang-btn:hover { opacity: .75; }
+    .lang-btn.active { opacity: 1; background: rgba(255,255,255,.1); }
 
     .btn {
       appearance: none;
@@ -243,20 +247,18 @@
     <div class="brand">
       <div class="brand-icon">🏙️</div>
       <div class="brand-text">
-        <strong>CityBot Admin</strong>
-        <span>Report Console</span>
+        <strong data-i18n="brand_name">CityBot Admin</strong>
+        <span data-i18n="brand_sub">Report Console</span>
       </div>
     </div>
     <div class="actions">
-      <a id="openSheetBtn" class="btn" href="#" target="_blank" rel="noreferrer">
-        Open in Sheets ↗
-      </a>
-      <button id="refreshBtn" class="btn teal" type="button">
-        ↻ Refresh
-      </button>
-      <button id="runBtn" class="btn primary" type="button">
-        ▶ Run Report Workflow
-      </button>
+      <div class="lang-switcher">
+        <button class="lang-btn" data-lang="en" onclick="setLang('en')" title="English">🇺🇸</button>
+        <button class="lang-btn" data-lang="tr" onclick="setLang('tr')" title="Türkçe">🇹🇷</button>
+      </div>
+      <a id="openSheetBtn" class="btn" href="#" target="_blank" rel="noreferrer" data-i18n="btn_open">Open in Sheets ↗</a>
+      <button id="refreshBtn" class="btn teal" type="button" data-i18n="btn_refresh">↻ Refresh</button>
+      <button id="runBtn" class="btn primary" type="button" data-i18n="btn_run">▶ Run Report Workflow</button>
     </div>
   </header>
 
@@ -269,17 +271,15 @@
     <div class="tab-bar">
       <div class="tabs">
         <div class="tab active" id="tab-tickets" onclick="switchTab('tickets')">
-          🎫 All Tickets <span class="tab-count">live</span>
+          <span data-i18n="tab_tickets">🎫 All Tickets</span> <span class="tab-count">live</span>
         </div>
         <div class="tab" id="tab-report" onclick="switchTab('report')">
-          📊 Daily Report <span class="tab-count">live</span>
+          <span data-i18n="tab_report">📊 Daily Report</span> <span class="tab-count">live</span>
         </div>
       </div>
       <div class="tab-actions">
         <span class="last-refresh" id="lastRefresh"></span>
-        <button class="btn teal" onclick="refreshCurrent()" style="padding:6px 12px;font-size:12px;">
-          ↻ Reload
-        </button>
+        <button class="btn teal" onclick="refreshCurrent()" style="padding:6px 12px;font-size:12px;" data-i18n="btn_reload">↻ Reload</button>
       </div>
     </div>
 
@@ -312,6 +312,60 @@
 </div>
 
 <script>
+  // ── i18n ──────────────────────────────────────────────────────
+  const ADMIN_STRINGS = {
+    en: {
+      brand_name:  "CityBot Admin",
+      brand_sub:   "Report Console",
+      btn_open:    "Open in Sheets ↗",
+      btn_refresh: "↻ Refresh",
+      btn_run:     "▶ Run Report Workflow",
+      tab_tickets: "🎫 All Tickets",
+      tab_report:  "📊 Daily Report",
+      btn_reload:  "↻ Reload",
+      refreshed:   "Refreshed",
+      not_loaded:  "Not yet loaded",
+      running:     "Running…",
+      run_success: "Workflow triggered ✓",
+      run_body:    "Refresh the sheet in ~15s to see updated data.",
+      no_endpoint: "No endpoint configured",
+      no_ep_body:  "Set RUN_ENDPOINT in admin.html to your n8n webhook URL.",
+      run_failed:  "Run failed",
+    },
+    tr: {
+      brand_name:  "CityBot Yönetim",
+      brand_sub:   "Rapor Konsolu",
+      btn_open:    "Sheets'te Aç ↗",
+      btn_refresh: "↻ Yenile",
+      btn_run:     "▶ Raporu Çalıştır",
+      tab_tickets: "🎫 Tüm Biletler",
+      tab_report:  "📊 Günlük Rapor",
+      btn_reload:  "↻ Yenile",
+      refreshed:   "Yenilendi",
+      not_loaded:  "Henüz yüklenmedi",
+      running:     "Çalışıyor…",
+      run_success: "İş akışı tetiklendi ✓",
+      run_body:    "Güncel verileri görmek için ~15 saniye sonra yenileyin.",
+      no_endpoint: "Uç nokta yapılandırılmadı",
+      no_ep_body:  "admin.html dosyasındaki RUN_ENDPOINT alanına n8n webhook URL'nizi girin.",
+      run_failed:  "Çalıştırma başarısız",
+    }
+  };
+
+  const ADMIN_LANG_KEY = "citybot_lang";
+  let adminLang = localStorage.getItem(ADMIN_LANG_KEY) || "en";
+
+  function setLang(l) {
+    adminLang = l;
+    localStorage.setItem(ADMIN_LANG_KEY, l);
+    document.documentElement.lang = l;
+    document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === l));
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const v = ADMIN_STRINGS[l][el.dataset.i18n];
+      if (v !== undefined) el.textContent = v;
+    });
+  }
+
   // ── CONFIG ────────────────────────────────────────────────────
   const SHEETS = {
     tickets: {
@@ -333,8 +387,10 @@
 
   // ── Init ──────────────────────────────────────────────────────
   function init() {
+    setLang(adminLang);
     loadFrame("tickets");
     updateOpenBtn();
+    document.getElementById("lastRefresh").textContent = ADMIN_STRINGS[adminLang].not_loaded;
   }
 
   // ── Tab switching ─────────────────────────────────────────────
@@ -367,7 +423,7 @@
     frame.onload = () => {
       overlay.classList.add("hidden");
       document.getElementById("lastRefresh").textContent =
-        "Refreshed " + new Date().toLocaleTimeString();
+        ADMIN_STRINGS[adminLang].refreshed + " " + new Date().toLocaleTimeString();
     };
   }
 
@@ -397,22 +453,22 @@
   }
 
   document.getElementById("runBtn").addEventListener("click", async () => {
+    const s = ADMIN_STRINGS[adminLang];
     if (!RUN_ENDPOINT) {
-      setStatus("err", "No endpoint configured",
-        "Set RUN_ENDPOINT in admin.html to your n8n webhook URL. Add a Webhook trigger node to the daily-report workflow in n8n.");
+      setStatus("err", s.no_endpoint, s.no_ep_body);
       return;
     }
     const btn = document.getElementById("runBtn");
     btn.disabled = true;
-    setStatus("ok", "Running…", "Triggering report generation workflow.");
+    setStatus("ok", s.running, "");
     try {
       const res  = await fetch(RUN_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" } });
       let data = {};
       try { data = await res.json(); } catch(_) {}
       if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
-      setStatus("ok", "Workflow triggered ✓", "Refresh the sheet in ~15s to see updated data.");
+      setStatus("ok", s.run_success, s.run_body);
     } catch(e) {
-      setStatus("err", "Run failed", e.message);
+      setStatus("err", s.run_failed, e.message);
     } finally {
       btn.disabled = false;
     }
