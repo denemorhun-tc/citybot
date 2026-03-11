@@ -13,12 +13,9 @@
       "name": "Sticky Note13",
       "type": "n8n-nodes-base.stickyNote",
       "creator": "Lucas Peyrin",
-      "position": [
-        208,
-        -144
-      ],
+      "position": [208, -144],
       "typeVersion": 1,
-      "notes": "© 2025 Lucas Peyrin"
+      "notes": "© 2026 Denem Orhun"
     },
     {
       "parameters": {
@@ -33,10 +30,7 @@
       "name": "CityBot Chat",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "creator": "Lucas Peyrin",
-      "position": [
-        752,
-        32
-      ],
+      "position": [752, 32],
       "webhookId": "5e296df6-fba4-4a99-8617-5b6d94c8482e",
       "typeVersion": 1.1
     },
@@ -51,10 +45,7 @@
       "name": "Router / Safety Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "creator": "Lucas Peyrin",
-      "position": [
-        976,
-        32
-      ],
+      "position": [976, 32],
       "typeVersion": 2.2
     },
     {
@@ -63,10 +54,7 @@
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
       "typeVersion": 1,
-      "position": [
-        1048,
-        256
-      ],
+      "position": [1048, 256],
       "id": "6052d1ba-f47a-47a7-87ef-8d02a714786e",
       "name": "DeepSeek Chat Model1",
       "credentials": {
@@ -114,10 +102,7 @@
       },
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [
-        1328,
-        32
-      ],
+      "position": [1328, 32],
       "id": "79b3fe2c-82ac-4a2e-af9a-e19a12031032",
       "name": "Check If spam or emergency"
     },
@@ -127,10 +112,7 @@
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1552,
-        -64
-      ],
+      "position": [1552, -64],
       "id": "62e34471-9564-476c-99e8-0122ee28a756",
       "name": "Return response to user"
     },
@@ -146,9 +128,7 @@
           "value": {
             "output": "={{ $json.output }}"
           },
-          "matchingColumns": [
-            "output"
-          ],
+          "matchingColumns": ["output"],
           "schema": [
             {
               "id": "output",
@@ -167,10 +147,7 @@
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
-      "position": [
-        1552,
-        128
-      ],
+      "position": [1552, 128],
       "name": "Call City Bot Agent",
       "id": "9196309b-91f1-4c30-9fab-9e798ef16390"
     }
