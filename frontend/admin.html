@@ -156,6 +156,7 @@
       font-weight: 600;
       color: var(--muted);
       cursor: pointer;
+      border: none;
       border-bottom: 2px solid transparent;
       transition: color .15s, border-color .15s;
       display: flex;
@@ -163,6 +164,10 @@
       gap: 7px;
       user-select: none;
       white-space: nowrap;
+      background: transparent;
+      font-family: inherit;
+      appearance: none;
+      -webkit-appearance: none;
     }
     .tab:hover { color: var(--text); }
     .tab.active {
@@ -270,12 +275,12 @@
 
     <div class="tab-bar">
       <div class="tabs">
-        <div class="tab active" id="tab-tickets" onclick="switchTab('tickets')">
+        <button class="tab active" id="tab-tickets" type="button" role="tab" aria-selected="true" aria-controls="frame-tickets" onclick="switchTab('tickets')">
           <span data-i18n="tab_tickets">🎫 All Tickets</span> <span class="tab-count">live</span>
-        </div>
-        <div class="tab" id="tab-report" onclick="switchTab('report')">
+        </button>
+        <button class="tab" id="tab-report" type="button" role="tab" aria-selected="false" aria-controls="frame-report" onclick="switchTab('report')">
           <span data-i18n="tab_report">📊 Daily Report</span> <span class="tab-count">live</span>
-        </div>
+        </button>
       </div>
       <div class="tab-actions">
         <span class="last-refresh" id="lastRefresh"></span>
@@ -397,9 +402,11 @@
   function switchTab(tab) {
     activeTab = tab;
 
-    // Update tab styles
-    document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
-    document.getElementById("tab-" + tab).classList.add("active");
+    // Update tab styles and aria
+    document.querySelectorAll(".tab").forEach(el => { el.classList.remove("active"); el.setAttribute("aria-selected", "false"); });
+    const activeEl = document.getElementById("tab-" + tab);
+    activeEl.classList.add("active");
+    activeEl.setAttribute("aria-selected", "true");
 
     // Show/hide frames
     document.querySelectorAll(".sheet-frame").forEach(el => el.classList.remove("visible"));
@@ -418,9 +425,9 @@
 
     overlay.classList.remove("hidden");
     frame.src = SHEETS[tab].embedUrl + "&t=" + Date.now();
-    loaded[tab] = true;
 
     frame.onload = () => {
+      loaded[tab] = true;
       overlay.classList.add("hidden");
       document.getElementById("lastRefresh").textContent =
         ADMIN_STRINGS[adminLang].refreshed + " " + new Date().toLocaleTimeString();
@@ -443,13 +450,22 @@
   // ── Run workflow ──────────────────────────────────────────────
   function setStatus(type, title, body) {
     const wrap = document.getElementById("statusWrap");
-    if (!title) { wrap.style.display = "none"; return; }
+    if (!title) { wrap.style.display = "none"; wrap.textContent = ""; return; }
     wrap.style.display = "block";
-    wrap.innerHTML = `
-      <div class="alert ${type}">
-        <div class="alert-title">${title}</div>
-        ${body ? `<div class="alert-body">${body}</div>` : ""}
-      </div>`;
+    const alert = document.createElement("div");
+    alert.className = "alert " + type;
+    const titleEl = document.createElement("div");
+    titleEl.className = "alert-title";
+    titleEl.textContent = title;
+    alert.appendChild(titleEl);
+    if (body) {
+      const bodyEl = document.createElement("div");
+      bodyEl.className = "alert-body";
+      bodyEl.textContent = body;
+      alert.appendChild(bodyEl);
+    }
+    wrap.textContent = "";
+    wrap.appendChild(alert);
   }
 
   document.getElementById("runBtn").addEventListener("click", async () => {
@@ -461,14 +477,18 @@
     const btn = document.getElementById("runBtn");
     btn.disabled = true;
     setStatus("ok", s.running, "");
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
     try {
-      const res  = await fetch(RUN_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" } });
+      const res  = await fetch(RUN_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal });
+      clearTimeout(timeoutId);
       let data = {};
       try { data = await res.json(); } catch(_) {}
       if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
       setStatus("ok", s.run_success, s.run_body);
     } catch(e) {
-      setStatus("err", s.run_failed, e.message);
+      clearTimeout(timeoutId);
+      setStatus("err", s.run_failed, e.name === "AbortError" ? "Request timed out (30s)." : e.message);
     } finally {
       btn.disabled = false;
     }

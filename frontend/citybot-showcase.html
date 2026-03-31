@@ -6,6 +6,7 @@
   <title>CityBot — AI-Powered City Issue Reporting</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    button { font-family: inherit; }
     :root {
       --navy:       #0d1b2e;
       --navy-mid:   #132337;
@@ -49,7 +50,7 @@
     .lang-btn.active { opacity: 1; background: rgba(255,255,255,.1); }
 
     /* ── Connection status ── */
-    .conn-status { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: rgba(0,0,0,.2); font-size: 12px; color: var(--muted); cursor: pointer; transition: border-color .2s; }
+    .conn-status { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: rgba(0,0,0,.2); font-size: 12px; color: var(--muted); cursor: pointer; transition: border-color .2s; appearance: none; -webkit-appearance: none; font-family: inherit; }
     .conn-status:hover { border-color: rgba(255,255,255,.2); }
     .conn-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px #4ade80; }
     .conn-dot.disconnected { background: var(--red); box-shadow: 0 0 6px var(--red); }
@@ -62,7 +63,7 @@
     .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; backdrop-filter: blur(10px); }
     .card-title { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .8px; text-transform: uppercase; margin-bottom: 12px; }
     .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .quick-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 8px; border-radius: var(--radius-md); border: 1px solid var(--border); background: rgba(0,0,0,.15); cursor: pointer; transition: background .15s, border-color .15s, transform .1s; text-align: center; }
+    .quick-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 8px; border-radius: var(--radius-md); border: 1px solid var(--border); background: rgba(0,0,0,.15); cursor: pointer; transition: background .15s, border-color .15s, transform .1s; text-align: center; appearance: none; -webkit-appearance: none; color: inherit; }
     .quick-btn:hover { background: rgba(30,111,197,.15); border-color: rgba(30,111,197,.3); transform: translateY(-1px); }
     .quick-btn .icon { font-size: 20px; }
     .quick-btn .label { font-size: 11px; color: var(--muted); line-height: 1.2; }
@@ -159,11 +160,11 @@
         <button class="lang-btn" data-lang="en" onclick="setLang('en')" title="English">🇺🇸</button>
         <button class="lang-btn" data-lang="tr" onclick="setLang('tr')" title="Türkçe">🇹🇷</button>
       </div>
-      <div class="conn-status" id="connStatus" onclick="openSettings()">
+      <button class="conn-status" id="connStatus" type="button" onclick="openSettings()" aria-label="Connection status — click to configure">
         <div class="conn-dot disconnected" id="connDot"></div>
         <span id="connLabel"></span>
-      </div>
-      <div class="conn-status" onclick="openSettings()" style="padding:7px 10px;">⚙️</div>
+      </button>
+      <button class="conn-status" type="button" onclick="openSettings()" style="padding:7px 10px;" aria-label="Settings">⚙️</button>
     </div>
   </header>
 
@@ -172,12 +173,12 @@
       <div class="card">
         <div class="card-title" data-i18n="section_quick"></div>
         <div class="quick-grid">
-          <div class="quick-btn" onclick="insertQuick('pothole')">  <span class="icon">🕳️</span><span class="label" data-i18n="quick_pothole"></span></div>
-          <div class="quick-btn" onclick="insertQuick('streetlight')"><span class="icon">💡</span><span class="label" data-i18n="quick_streetlight"></span></div>
-          <div class="quick-btn" onclick="insertQuick('trash')">    <span class="icon">🗑️</span><span class="label" data-i18n="quick_trash"></span></div>
-          <div class="quick-btn" onclick="insertQuick('graffiti')"> <span class="icon">🎨</span><span class="label" data-i18n="quick_graffiti"></span></div>
-          <div class="quick-btn" onclick="insertQuick('sidewalk')"> <span class="icon">🧱</span><span class="label" data-i18n="quick_sidewalk"></span></div>
-          <div class="quick-btn" onclick="insertQuick('rats')">     <span class="icon">🐀</span><span class="label" data-i18n="quick_rats"></span></div>
+          <button class="quick-btn" type="button" onclick="insertQuick('pothole')">  <span class="icon">🕳️</span><span class="label" data-i18n="quick_pothole"></span></button>
+          <button class="quick-btn" type="button" onclick="insertQuick('streetlight')"><span class="icon">💡</span><span class="label" data-i18n="quick_streetlight"></span></button>
+          <button class="quick-btn" type="button" onclick="insertQuick('trash')">    <span class="icon">🗑️</span><span class="label" data-i18n="quick_trash"></span></button>
+          <button class="quick-btn" type="button" onclick="insertQuick('graffiti')"> <span class="icon">🎨</span><span class="label" data-i18n="quick_graffiti"></span></button>
+          <button class="quick-btn" type="button" onclick="insertQuick('sidewalk')"> <span class="icon">🧱</span><span class="label" data-i18n="quick_sidewalk"></span></button>
+          <button class="quick-btn" type="button" onclick="insertQuick('rats')">     <span class="icon">🐀</span><span class="label" data-i18n="quick_rats"></span></button>
         </div>
       </div>
 
@@ -204,21 +205,21 @@
           <strong data-i18n="chat_title"></strong>
           <span data-i18n="chat_sub"></span>
         </div>
-        <div class="conn-status" onclick="clearChat()" style="padding:6px 10px;font-size:12px;" data-i18n="btn_clear"></div>
+        <button class="conn-status" type="button" onclick="clearChat()" style="padding:6px 10px;font-size:12px;" data-i18n="btn_clear"></button>
       </div>
-      <div id="messages"></div>
+      <div id="messages" role="log" aria-live="polite" aria-label="Chat messages"></div>
       <div class="composer">
-        <textarea id="input" rows="1"></textarea>
-        <button class="send-btn" id="sendBtn" onclick="send()">➤</button>
+        <textarea id="input" rows="1" aria-label="Describe the city issue"></textarea>
+        <button class="send-btn" id="sendBtn" type="button" onclick="send()">➤</button>
       </div>
     </div>
   </div>
 </div>
 
 <!-- Settings Modal -->
-<div class="modal-overlay" id="modalOverlay">
+<div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="modal">
-    <h2 data-i18n="modal_title"></h2>
+    <h2 id="modal-title" data-i18n="modal_title"></h2>
     <p data-i18n="modal_desc"></p>
     <label data-i18n="modal_label"></label>
     <input type="text" id="urlInput" placeholder="http://localhost:5678/webhook/.../chat" />
@@ -332,6 +333,18 @@ function setLang(l) {
   });
   const ta = document.getElementById("input");
   if (ta) ta.placeholder = STRINGS[l].placeholder;
+  const msgs = document.getElementById("messages");
+  if (msgs) {
+    if (!msgs.querySelector(".msg-row.user")) {
+      msgs.innerHTML = "";
+      addBotMessage(STRINGS[l].welcome);
+      const firstBubble = msgs.querySelector(".bubble");
+      if (firstBubble) firstBubble.dataset.msgKey = "welcome";
+    } else {
+      const welcomeBubble = msgs.querySelector('[data-msg-key="welcome"]');
+      if (welcomeBubble) welcomeBubble.textContent = STRINGS[l].welcome;
+    }
+  }
   updateConnStatus();
 }
 
@@ -348,6 +361,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("urlInput").value = webhookUrl;
   updateConnStatus();
   addBotMessage(STRINGS[lang].welcome);
+  const firstBubble = document.querySelector("#messages .bubble");
+  if (firstBubble) firstBubble.dataset.msgKey = "welcome";
   autoResizeTextarea();
   if (!webhookUrl) openSettings();
 });
@@ -373,8 +388,30 @@ function updateConnStatus() {
 }
 
 // ── Modal ──────────────────────────────────────────────────────
-function openSettings()  { document.getElementById("urlInput").value = webhookUrl; document.getElementById("modalOverlay").classList.add("open"); }
-function closeSettings() { document.getElementById("modalOverlay").classList.remove("open"); }
+let _settingsOpener = null;
+function trapFocus(e) {
+  if (e.key === "Escape") { closeSettings(); return; }
+  if (e.key !== "Tab") return;
+  const modal = document.querySelector(".modal");
+  const focusable = Array.from(modal.querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])')).filter(el => !el.disabled);
+  const first = focusable[0], last = focusable[focusable.length - 1];
+  if (e.shiftKey) { if (document.activeElement === first) { e.preventDefault(); last.focus(); } }
+  else            { if (document.activeElement === last)  { e.preventDefault(); first.focus(); } }
+}
+function openSettings() {
+  _settingsOpener = document.activeElement;
+  document.getElementById("urlInput").value = webhookUrl;
+  const overlay = document.getElementById("modalOverlay");
+  overlay.classList.add("open");
+  overlay.addEventListener("keydown", trapFocus);
+  document.getElementById("urlInput").focus();
+}
+function closeSettings() {
+  const overlay = document.getElementById("modalOverlay");
+  overlay.classList.remove("open");
+  overlay.removeEventListener("keydown", trapFocus);
+  if (_settingsOpener && _settingsOpener.focus) _settingsOpener.focus();
+}
 function saveSettings()  { webhookUrl = document.getElementById("urlInput").value.trim(); localStorage.setItem(STORAGE_KEY, webhookUrl); updateConnStatus(); closeSettings(); }
 document.getElementById("modalOverlay").addEventListener("click", e => { if (e.target === e.currentTarget) closeSettings(); });
 
@@ -454,11 +491,15 @@ async function send() {
   addUserMessage(text); reportCount++; updateStats();
   document.getElementById("sendBtn").disabled = true;
   addTypingIndicator();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
   try {
     const res = await fetch(webhookUrl, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId: currentSessionId, chatInput: text }),
+      signal: controller.signal,
     });
+    clearTimeout(timeoutId);
     removeTypingIndicator();
     const ct = res.headers.get("content-type") || "";
     const payload = ct.includes("application/json") ? await res.json().catch(() => null) : await res.text();
@@ -469,7 +510,9 @@ async function send() {
       if (/(ticket|logged|reported|bilet|kaydedildi)/i.test(reply)) { ticketCount++; updateStats(); }
     }
   } catch (err) {
+    clearTimeout(timeoutId);
     removeTypingIndicator();
+    if (err.name === "AbortError") { addBotMessage("⚠️ Request timed out (30s). Check your n8n workflow is active."); return; }
     const isCors = String(err).includes("Failed to fetch") || String(err).includes("NetworkError");
     addBotMessage(isCors ? "⚠️ CORS error — set Allowed Origins to * in your n8n Chat Trigger node." : "⚠️ Network error: " + String(err));
   } finally {
